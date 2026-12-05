@@ -124,6 +124,8 @@ main { max-width: var(--max); margin: 0 auto; padding: 0 var(--pad); }
 .map-zone:hover rect, .map-zone:focus-visible rect, .map-zone.is-active rect { fill: var(--basalto); }
 .map-zone:hover text:not(.badge-n), .map-zone:focus-visible text:not(.badge-n), .map-zone.is-active text:not(.badge-n) { fill: #fff; }
 .map-zone:focus-visible { outline: none; }
+.map-zone .leader { stroke: var(--basalto); stroke-width: 1; opacity: .55; }
+.map-zone .pin { fill: var(--rojo); stroke: #fff; stroke-width: 1.5; }
 .map-label { font-family: var(--f); font-size: 8px; fill: var(--gris); letter-spacing: .04em; }
 .map-peak { fill: none; stroke: #9AABA7; stroke-width: 1.2; }
 
@@ -237,6 +239,27 @@ select:focus, textarea:focus { border-color: var(--basalto); }
 .post-meta { display: flex; flex-wrap: wrap; gap: .3rem 1rem; font-size: .84rem; color: var(--gris); margin: 0; }
 .post-meta a { color: var(--cielo); font-weight: 600; }
 .post-meta .outside { color: var(--rojo); font-weight: 600; }
+
+/* Mapa de Google Maps debajo del comentario */
+.post-map {
+  margin: 0; border: 1px solid var(--linea); border-radius: var(--r-md);
+  overflow: hidden; background: var(--nieve);
+}
+.post-map-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: .4rem .6rem; padding: .5rem .6rem;
+}
+.post-map-place { display: flex; align-items: flex-start; gap: .4rem; min-width: 0; flex: 1 1 12rem; }
+.post-map-place svg { width: 18px; height: 18px; flex: none; color: var(--rojo); margin-top: .1rem; }
+.post-map-place strong { display: block; font-size: .86rem; line-height: 1.2; }
+.post-map-place small { display: block; font-size: .74rem; color: var(--gris); }
+.btn-xs { min-height: 34px; padding: .3rem .7rem; font-size: .8rem; text-decoration: none; border-width: 1.5px; }
+.post-map iframe {
+  display: block; width: 100%; height: 190px; border: 0;
+  border-radius: 0 0 calc(var(--r-md) - 1px) calc(var(--r-md) - 1px);
+  background: #E5E9E7;
+}
+.form-map { margin-top: .6rem; }
 
 .post-actions { display: none; gap: .5rem; padding-top: .3rem; }
 body[data-mode="personal"] .post-actions { display: grid; grid-template-columns: 1fr 1fr; }

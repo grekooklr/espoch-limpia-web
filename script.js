@@ -2,13 +2,15 @@
 (() => {
   "use strict";
 
-  const STORE_KEY = "espochLimpia.reports.v1";
+  // v2: coordenadas reales de las facultades (los datos v1 tenían puntos aproximados)
+  const STORE_KEY = "espochLimpia.reports.v2";
   const MODE_KEY = "espochLimpia.mode";
+  try { localStorage.removeItem("espochLimpia.reports.v1"); } catch (_) { /* sin acceso */ }
 
   /* ---------- Campus: plano esquemático (coordenadas del SVG 400x300) ----------
-     Proyección lineal: y 20→280 = lat −1.6505→−1.6600 ; x 20→380 = lng −78.6825→−78.6735
-     El centro del plano (200,150) cae en ≈ −1.6552, −78.6780. */
-  const PROJ = { lat0: -1.6505, lat1: -1.6600, lng0: -78.6825, lng1: -78.6735, x0: 20, x1: 380, y0: 20, y1: 280 };
+     Proyección lineal: y 20→280 = lat −1.6510→−1.6585 ; x 20→380 = lng −78.6835→−78.6755
+     El centro del plano (200,150) cae en ≈ −1.6547, −78.6795. */
+  const PROJ = { lat0: -1.6510, lat1: -1.6585, lng0: -78.6835, lng1: -78.6755, x0: 20, x1: 380, y0: 20, y1: 280 };
   const toLatLng = (x, y) => ({
     lat: PROJ.lat0 + ((y - PROJ.y0) / (PROJ.y1 - PROJ.y0)) * (PROJ.lat1 - PROJ.lat0),
     lng: PROJ.lng0 + ((x - PROJ.x0) / (PROJ.x1 - PROJ.x0)) * (PROJ.lng1 - PROJ.lng0),
@@ -19,21 +21,28 @@
   });
 
   // Perímetro del campus (polígono en coordenadas del plano)
-  const PERIMETER = [[34, 40], [250, 26], [372, 58], [380, 214], [338, 282], [150, 286], [28, 250], [22, 130]];
+  const PERIMETER = [[60, 36], [230, 40], [330, 100], [392, 170], [350, 262], [180, 284], [90, 200], [40, 110]];
 
+  /* Coordenadas reales de cada facultad/sector del campus matriz (lat, lng).
+     El punto del plano se calcula desde estas coordenadas; lx/ly solo desplazan
+     la etiqueta para que no se monte con las vecinas (una línea la une al punto). */
   const ZONES = [
-    { id: "rectorado", name: "Rectorado", x: 205, y: 62 },
-    { id: "ciencias", name: "Facultad de Ciencias", short: "Ciencias", x: 105, y: 82 },
-    { id: "fie", name: "Facultad de Informática y Electrónica (FIE)", short: "FIE", x: 305, y: 92 },
-    { id: "admin", name: "Facultad de Administración de Empresas", short: "Adm. de Empresas", x: 95, y: 150 },
-    { id: "salud", name: "Facultad de Salud Pública", short: "Salud Pública", x: 208, y: 132 },
-    { id: "mecanica", name: "Facultad de Mecánica", short: "Mecánica", x: 310, y: 168 },
-    { id: "canchas", name: "Canchas deportivas", short: "Canchas", x: 205, y: 196 },
-    { id: "naturales", name: "Facultad de Recursos Naturales", short: "Rec. Naturales", x: 105, y: 228 },
-    { id: "pecuarias", name: "Facultad de Ciencias Pecuarias", short: "C. Pecuarias", x: 225, y: 252 },
-    { id: "comedor", name: "Comedor Universitario", short: "Comedor", x: 322, y: 236 },
-  ].map(z => ({ ...z, short: z.short || z.name, ...toLatLng(z.x, z.y) }));
+    { id: "fie", name: "Facultad de Informática y Electrónica (FIE)", short: "FIE", lat: -1.6566, lng: -78.6775, lx: 0, ly: 26 },
+    { id: "mecanica", name: "Facultad de Mecánica", short: "Mecánica", lat: -1.6572, lng: -78.6792, lx: -13, ly: 27 },
+    { id: "ciencias", name: "Facultad de Ciencias", short: "Ciencias", lat: -1.6554, lng: -78.6788, lx: 14, ly: -45 },
+    { id: "fade", name: "Facultad de Administración de Empresas (FADE)", short: "FADE", lat: -1.6548, lng: -78.6772, lx: 42, ly: -22 },
+    { id: "salud", name: "Facultad de Salud Pública (Medicina / Nutrición)", short: "Salud Pública", lat: -1.6529, lng: -78.6796, lx: 0, ly: -18 },
+    { id: "naturales", name: "Facultad de Recursos Naturales", short: "Rec. Naturales", lat: -1.6538, lng: -78.6812, lx: -13, ly: 25 },
+    { id: "pecuarias", name: "Facultad de Ciencias Pecuarias", short: "C. Pecuarias", lat: -1.6522, lng: -78.6820, lx: 0, ly: -16 },
+    { id: "comedor", name: "Comedor Universitario / Bienestar Politécnico", short: "Comedor", lat: -1.6550, lng: -78.6795, lx: -50, ly: 21 },
+    { id: "rectorado", name: "Rectorado y Administración Central", short: "Rectorado", lat: -1.6558, lng: -78.6768, lx: 29, ly: 24 },
+  ].map(z => ({ ...z, ...toXY(z.lat, z.lng) }));
+  // Reportes guardados con zonas que ya no existen caen en la más cercana a sus coordenadas
   const zoneById = id => ZONES.find(z => z.id === id);
+  const zoneOf = r => zoneById(r.zone) || nearestZone(r.lat, r.lng);
+
+  const mapsEmbedUrl = (lat, lng) => `https://maps.google.com/maps?q=${lat},${lng}&t=m&z=18&output=embed`;
+  const mapsOpenUrl = (lat, lng) => `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 
   const TYPES = [
     { id: "lleno", name: "Basurero lleno", weight: 0 },
@@ -126,20 +135,21 @@
 
   function seedReports() {
     const now = Date.now(), min = 60000;
-    const at = (id, dx = 0, dy = 0) => { const z = zoneById(id); return toLatLng(z.x + dx, z.y + dy); };
+    // Cada ejemplo usa las coordenadas exactas de su facultad
+    const at = id => { const z = zoneById(id); return { lat: z.lat, lng: z.lng }; };
     return [
       { id: uid(), zone: "fie", type: "lleno", status: "pendiente", createdAt: now - 18 * min,
         comment: "El basurero junto a los laboratorios de la FIE está lleno, ya se riega la basura. Por favor vengan a vaciarlo.",
-        ...at("fie", 6, 4), photo: samplePhoto("lleno", "#CFE0EE"), simulated: false },
+        ...at("fie"), photo: samplePhoto("lleno", "#CFE0EE"), simulated: true },
       { id: uid(), zone: "comedor", type: "suelo", status: "camino", createdAt: now - 47 * min, updatedAt: now - 9 * min,
         comment: "Después del almuerzo quedaron fundas y vasos tirados en la entrada del comedor.",
-        ...at("comedor", -5, 3), photo: samplePhoto("suelo", "#DDE6EC"), simulated: false },
+        ...at("comedor"), photo: samplePhoto("suelo", "#DDE6EC"), simulated: true },
       { id: uid(), zone: "mecanica", type: "reciclable", status: "pendiente", createdAt: now - 95 * min,
         comment: "Hay botellas plásticas y cartones acumulados atrás del taller de Mecánica. Se pueden llevar a reciclaje.",
-        ...at("mecanica", 4, -6), photo: samplePhoto("reciclable", "#D6E4E9"), simulated: false },
-      { id: uid(), zone: "canchas", type: "lleno", status: "limpio", createdAt: now - 3 * 60 * min, updatedAt: now - 70 * min, cleanedAt: now - 70 * min,
+        ...at("mecanica"), photo: samplePhoto("reciclable", "#D6E4E9"), simulated: true },
+      { id: uid(), zone: "salud", type: "lleno", status: "limpio", createdAt: now - 3 * 60 * min, updatedAt: now - 70 * min, cleanedAt: now - 70 * min,
         comment: "Se encuentra sucio el basurero de aquí, por favor venir a limpiar.",
-        ...at("canchas", -8, 2), photo: samplePhoto("lleno", "#E3EAEE"), simulated: false },
+        ...at("salud"), photo: samplePhoto("lleno", "#E3EAEE"), simulated: true },
     ];
   }
 
@@ -171,28 +181,30 @@
   /* ---------- Plano del campus ---------- */
   function renderMap() {
     const svg = $("#campusMap");
-    const pending = id => reports.filter(r => r.zone === id && r.status !== "limpio").length;
+    const pending = id => reports.filter(r => zoneOf(r).id === id && r.status !== "limpio").length;
     const peaks = `<path class="map-peak" d="M250 22 l14 -10 l8 6 l12 -12 l18 16"/>`;
     const roads = `
-      <path class="map-road" d="M40 112 C140 104 260 108 360 120"/>
-      <path class="map-road" d="M160 40 C168 120 160 200 170 282"/>
-      <path class="map-road" d="M260 30 C262 120 270 210 262 282"/>`;
-    const greens = `<ellipse class="map-green" cx="200" cy="196" rx="44" ry="20"/><ellipse class="map-green" cx="80" cy="200" rx="40" ry="22"/>`;
+      <path class="map-road" d="M60 100 C150 120 250 150 370 190"/>
+      <path class="map-road" d="M170 50 C180 130 200 210 190 280"/>`;
+    const greens = `<ellipse class="map-green" cx="110" cy="80" rx="42" ry="22"/><ellipse class="map-green" cx="255" cy="200" rx="30" ry="16"/>`;
     const zones = ZONES.map(z => {
       const n = pending(z.id);
       const w = Math.round(z.short.length * 6 + 14), h = 21;
+      const cx = Math.round(z.x + z.lx), cy = Math.round(z.y + z.ly);
       return `<g class="map-zone ${n ? "" : "is-clean"} ${filter.zone === z.id ? "is-active" : ""}" data-zone="${z.id}" tabindex="0" role="button"
         aria-label="${esc(z.name)}: ${n ? n + " reportes sin limpiar" : "sin reportes pendientes"}">
-        <rect x="${z.x - w / 2}" y="${z.y - h / 2}" width="${w}" height="${h}" rx="3"/>
-        <text x="${z.x}" y="${z.y + 3.6}" text-anchor="middle">${esc(z.short)}</text>
-        <circle class="badge" cx="${z.x + w / 2}" cy="${z.y - h / 2}" r="8.5"/>
-        <text class="badge-n" x="${z.x + w / 2}" y="${z.y - h / 2 + 3.5}">${n || "✓"}</text>
+        <line class="leader" x1="${z.x.toFixed(1)}" y1="${z.y.toFixed(1)}" x2="${cx}" y2="${cy}"/>
+        <circle class="pin" cx="${z.x.toFixed(1)}" cy="${z.y.toFixed(1)}" r="3.6"/>
+        <rect x="${cx - w / 2}" y="${cy - h / 2}" width="${w}" height="${h}" rx="3"/>
+        <text x="${cx}" y="${cy + 3.6}" text-anchor="middle">${esc(z.short)}</text>
+        <circle class="badge" cx="${cx + w / 2}" cy="${cy - h / 2}" r="8.5"/>
+        <text class="badge-n" x="${cx + w / 2}" y="${cy - h / 2 + 3.5}">${n || "✓"}</text>
       </g>`;
     }).join("");
     svg.innerHTML = `
       <polygon class="map-perimeter" points="${PERIMETER.map(p => p.join(",")).join(" ")}"/>
       ${greens}${roads}${peaks}
-      <text class="map-label" x="30" y="296">Av. Pedro Vicente Maldonado · Panamericana Sur</text>
+      <text class="map-label" x="30" y="296">Av. Canónigo Ramos · Panamericana Sur</text>
       <text class="map-label" x="300" y="16">N ↑ Chimborazo</text>
       ${zones}`;
     const total = reports.filter(r => r.status !== "limpio").length;
@@ -219,7 +231,7 @@
   /* ---------- Feed ---------- */
   function sortedReports() {
     const list = reports.filter(r =>
-      (filter.zone === "all" || r.zone === filter.zone) &&
+      (filter.zone === "all" || zoneOf(r).id === filter.zone) &&
       (filter.status === "all" || r.status === filter.status));
     if (mode === "personal") {
       return list.sort((a, b) =>
@@ -231,9 +243,7 @@
   }
 
   function postHTML(r, idx) {
-    const z = zoneById(r.zone), t = typeById(r.type), st = STATUS[r.status];
-    const coords = `${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}`;
-    const mapUrl = `https://www.google.com/maps?q=${r.lat},${r.lng}`;
+    const z = zoneOf(r), t = typeById(r.type), st = STATUS[r.status];
     const outside = !inPerimeter(r.lat, r.lng);
     const isNew = !lastRenderedIds.has(r.id);
     const prio = mode === "personal" && r.status !== "limpio" ? `<span class="priority">Prioridad ${idx + 1}</span>` : "";
@@ -250,10 +260,9 @@
           </div>
           ${prio}
           <p class="post-comment">${esc(r.comment)}</p>
+          ${mapHTML(r.lat, r.lng, z, r.simulated)}
           <p class="post-meta">
-            <time datetime="${new Date(r.createdAt).toISOString()}" title="${fmtAgo(r.createdAt)}">${fmtTime(r.createdAt)} (${fmtAgo(r.createdAt)})</time>
-            <a href="${mapUrl}" target="_blank" rel="noopener">${coords}</a>
-            ${r.simulated ? "<span>Ubicación simulada</span>" : ""}
+            <time datetime="${new Date(r.createdAt).toISOString()}" data-ts="${r.createdAt}">${fmtTime(r.createdAt)} (${fmtAgo(r.createdAt)})</time>
             ${outside ? '<span class="outside">Fuera del perímetro ESPOCH</span>' : ""}
             ${r.status === "limpio" && r.cleanedAt ? `<span>Limpiado ${fmtAgo(r.cleanedAt)}</span>` : ""}
           </p>
@@ -265,11 +274,34 @@
       </li>`;
   }
 
+  /* Mapa de Google Maps incrustado: encabezado con el sitio + botón para abrirlo */
+  function mapHTML(lat, lng, z, simulated) {
+    return `
+      <figure class="post-map">
+        <figcaption class="post-map-head">
+          <span class="post-map-place">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z" fill="currentColor"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg>
+            <span><strong>${esc(z.name)}</strong><small>ESPOCH · ${simulated ? "ubicación de la facultad" : "GPS del reporte"}</small></span>
+          </span>
+          <a class="btn btn-ghost btn-xs" href="${mapsOpenUrl(lat, lng)}" target="_blank" rel="noopener">Abrir en Google Maps</a>
+        </figcaption>
+        <iframe src="${mapsEmbedUrl(lat, lng)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+          title="Mapa de Google: ${esc(z.name)}, ESPOCH" allowfullscreen></iframe>
+      </figure>`;
+  }
+
   function renderFeed() {
     const list = sortedReports();
     $("#feedList").innerHTML = list.map(postHTML).join("");
     $("#emptyState").hidden = list.length > 0;
     lastRenderedIds = new Set(reports.map(r => r.id));
+  }
+  // Refresca solo los textos de hora: reconstruir el feed recargaría todos los mapas
+  function refreshTimes() {
+    $$("#feedList time[data-ts]").forEach(el => {
+      const ts = Number(el.dataset.ts);
+      el.textContent = `${fmtTime(ts)} (${fmtAgo(ts)})`;
+    });
   }
 
   function renderTally() {
@@ -306,8 +338,8 @@
     save();
     render();
     toast(r.status === "limpio"
-      ? `Marcado como limpio: ${zoneById(r.zone).short}.`
-      : `Marcado en atención: ${zoneById(r.zone).short}. El foro ya lo muestra “En camino”.`);
+      ? `Marcado como limpio: ${zoneOf(r).short}.`
+      : `Marcado en atención: ${zoneOf(r).short}. El foro ya lo muestra “En camino”.`);
   });
 
   /* ---------- Filtros ---------- */
@@ -356,6 +388,8 @@
     $("#photoDrop").classList.remove("has-photo");
     $("#photoHint strong").textContent = "Tomar foto";
     $("#formError").textContent = "";
+    $("#formMap").hidden = true;
+    $("#formMap").innerHTML = "";
     if (filter.zone !== "all") $("#zoneSelect").value = filter.zone;
     dialog.showModal();
     requestGPS();
@@ -363,6 +397,7 @@
   $$("[data-open-report]").forEach(b => b.addEventListener("click", openReport));
   $$("[data-close]").forEach(b => b.addEventListener("click", () => dialog.close()));
   dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });
+  dialog.addEventListener("close", () => { gpsToken++; });
 
   function setGPS(state, text, coords = "") {
     $("#gpsBox").dataset.state = state;
@@ -370,46 +405,67 @@
     $("#gpsCoords").textContent = coords;
   }
 
+  // Muestra en el formulario el mismo mapa de Google que tendrá el reporte publicado
+  function showFormMap() {
+    const z = zoneById($("#zoneSelect").value) || nearestZone(draft.lat, draft.lng);
+    $("#formMap").innerHTML = mapHTML(draft.lat, draft.lng, z, draft.simulated);
+    $("#formMap").hidden = false;
+  }
+
+  // simulated = true cuando las coordenadas son las de la facultad elegida (sin GPS real)
   function applyLocation(lat, lng, simulated, accuracy) {
     draft.lat = lat; draft.lng = lng; draft.simulated = simulated;
     const coords = `${lat.toFixed(5)}, ${lng.toFixed(5)}${accuracy ? ` · precisión ±${Math.round(accuracy)} m` : ""}`;
-    if (inPerimeter(lat, lng)) {
+    if (simulated) {
+      setGPS("ok", `Ubicación exacta de ${zoneById($("#zoneSelect").value).short}, campus ESPOCH.`, coords);
+    } else if (inPerimeter(lat, lng)) {
       const near = nearestZone(lat, lng);
-      if (!simulated && !$("#zoneSelect").value) $("#zoneSelect").value = near.id;
-      setGPS("ok", simulated
-        ? `Ubicación simulada dentro de ${near.short}, campus ESPOCH.`
-        : `Estás dentro del campus ESPOCH, cerca de ${near.short}.`, coords);
+      if (!$("#zoneSelect").value) $("#zoneSelect").value = near.id;
+      setGPS("ok", `GPS real: estás dentro del campus ESPOCH, cerca de ${near.short}.`, coords);
     } else {
       const km = distanceKm(lat, lng, -1.655, -78.678);
-      setGPS("warn", `Tu ubicación está a ${km < 10 ? km.toFixed(1) : Math.round(km)} km del campus ESPOCH. Si estás probando desde una PC, usa “Simular ubicación”.`, coords);
+      setGPS("warn", `Tu ubicación está a ${km < 10 ? km.toFixed(1) : Math.round(km)} km del campus ESPOCH. Si estás probando desde una PC, elige la facultad o usa “Simular ubicación”.`, coords);
     }
+    showFormMap();
   }
 
+  // Cada pedido de GPS lleva un número: si el usuario elige una facultad mientras
+  // el GPS sigue buscando, la respuesta tardía ya no pisa su elección.
+  let gpsToken = 0;
   function requestGPS() {
+    const token = ++gpsToken;
     if (!("geolocation" in navigator)) {
-      setGPS("error", "Este navegador no permite leer el GPS. Usa “Simular ubicación en la zona elegida”.");
+      setGPS("error", "Este navegador no permite leer el GPS. Elige la facultad o usa “Simular ubicación en la zona elegida”.");
       return;
     }
     setGPS("idle", "Buscando tu ubicación…");
     navigator.geolocation.getCurrentPosition(
-      pos => applyLocation(pos.coords.latitude, pos.coords.longitude, false, pos.coords.accuracy),
+      pos => { if (token === gpsToken) applyLocation(pos.coords.latitude, pos.coords.longitude, false, pos.coords.accuracy); },
       err => {
+        if (token !== gpsToken) return;
         const msg = err.code === 1
-          ? "No diste permiso de ubicación. Actívalo en el navegador o usa “Simular ubicación”."
-          : "No se pudo obtener el GPS. Sal a un lugar abierto o usa “Simular ubicación”.";
+          ? "No diste permiso de ubicación. Actívalo en el navegador, elige la facultad o usa “Simular ubicación”."
+          : "No se pudo obtener el GPS. Sal a un lugar abierto, elige la facultad o usa “Simular ubicación”.";
         setGPS("error", msg);
       },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
     );
   }
+  function useZoneLocation() {
+    const z = zoneById($("#zoneSelect").value);
+    if (!z) return false;
+    gpsToken++;
+    applyLocation(z.lat, z.lng, true);
+    return true;
+  }
   $("#gpsRetry").addEventListener("click", requestGPS);
   $("#gpsSimulate").addEventListener("click", () => {
-    let id = $("#zoneSelect").value;
-    if (!id) { id = ZONES[Math.floor(Math.random() * ZONES.length)].id; $("#zoneSelect").value = id; }
-    const z = zoneById(id);
-    const jitter = () => (Math.random() - 0.5) * 0.00025;
-    applyLocation(z.lat + jitter(), z.lng + jitter(), true);
+    if (useZoneLocation()) return;
+    setGPS("error", "Primero elige la facultad o sector para simular su ubicación exacta.");
+    $("#zoneSelect").focus();
   });
+  // Elegir una facultad a mano mueve las coordenadas y el mapa a esa facultad
+  $("#zoneSelect").addEventListener("change", useZoneLocation);
 
   function readPhoto(file) {
     if (!file) return;
@@ -476,7 +532,7 @@
     render();
     $("#liveText").textContent = "Actualizado " + new Date().toLocaleTimeString("es-EC", { hour: "2-digit", minute: "2-digit" });
   });
-  setInterval(renderFeed, 30000);
+  setInterval(refreshTimes, 30000);
 
   $("#resetData").addEventListener("click", () => {
     if (!confirm("Esto reemplaza todos los reportes guardados en este dispositivo por los 4 de ejemplo. ¿Continuar?")) return;
