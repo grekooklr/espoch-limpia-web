@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1F2A2C">
+  <meta name="description" content="ESPOCH Limpia: reporta basureros llenos y basura en el campus matriz de la ESPOCH, Riobamba.">
+  <title>ESPOCH Limpia · Foro ambiental del campus</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-mode="foro">
+  <a class="skip" href="#feed">Ir a los reportes</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M3 33 L15 12 L20 19 L25 9 L37 33 Z" fill="#fff"/>
+        <path d="M22 14 L25 9 L28 14.5 L25 13 Z" fill="#B3162F"/>
+      </svg>
+      <div>
+        <strong>ESPOCH Limpia</strong>
+        <span>Campus matriz · Riobamba</span>
+      </div>
+    </div>
+    <div class="mode-switch" role="group" aria-label="Cambiar vista">
+      <button type="button" data-set-mode="foro" aria-pressed="true">Foro</button>
+      <button type="button" data-set-mode="personal" aria-pressed="false">Personal de limpieza</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- HERO: plano del campus -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <h1 id="hero-title">Si ves un basurero lleno, repórtalo desde aquí.</h1>
+        <p>Toma una foto, el GPS marca el lugar y el personal de limpieza de la ESPOCH lo ve al instante.</p>
+        <button type="button" class="btn btn-primary hero-cta" data-open-report>Reportar con la cámara</button>
+      </div>
+
+      <figure class="campus" aria-labelledby="campus-cap">
+        <svg id="campusMap" viewBox="0 0 400 300" role="img" aria-label="Plano esquemático del campus matriz de la ESPOCH con reportes pendientes por zona"></svg>
+        <figcaption id="campus-cap">
+          <span id="mapSummary">Cargando zonas…</span>
+          <span class="coords">Perímetro validado alrededor de −1.655, −78.678</span>
+        </figcaption>
+      </figure>
+    </section>
+
+    <!-- PANEL PERSONAL -->
+    <section class="staff-panel" aria-labelledby="staff-title" hidden>
+      <div class="staff-head">
+        <h2 id="staff-title">Ruta de limpieza</h2>
+        <p>Primero los basureros llenos que llevan más tiempo esperando.</p>
+      </div>
+      <dl class="tally">
+        <div class="tally-main"><dt>Tachos atendidos hoy</dt><dd id="countDone">0</dd></div>
+        <div><dt>En camino</dt><dd id="countGoing">0</dd></div>
+        <div><dt>Pendientes</dt><dd id="countPending">0</dd></div>
+      </dl>
+    </section>
+
+    <!-- FEED -->
+    <section class="feed-wrap" id="feed" aria-labelledby="feed-title">
+      <div class="feed-head">
+        <h2 id="feed-title">Reportes del campus</h2>
+        <p class="live" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="liveText">En vivo</span></p>
+      </div>
+
+      <div class="filters">
+        <label class="field-inline">
+          <span>Facultad o sector</span>
+          <select id="filterZone"><option value="all">Todo el campus</option></select>
+        </label>
+        <div class="status-filter" role="group" aria-label="Filtrar por estado">
+          <button type="button" data-status="all" aria-pressed="true">Todos</button>
+          <button type="button" data-status="pendiente" aria-pressed="false">Pendiente</button>
+          <button type="button" data-status="camino" aria-pressed="false">En camino</button>
+          <button type="button" data-status="limpio" aria-pressed="false">Limpio</button>
+        </div>
+      </div>
+
+      <ol class="feed" id="feedList"></ol>
+      <div class="empty" id="emptyState" hidden>
+        <p>No hay reportes con estos filtros.</p>
+        <button type="button" class="btn btn-ghost" data-open-report>Crear un reporte</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Escuela Superior Politécnica de Chimborazo · Panamericana Sur km 1½, Riobamba. Los reportes se guardan en este dispositivo.</p>
+    <button type="button" class="linklike" id="resetData">Restaurar reportes de ejemplo</button>
+  </footer>
+
+  <button type="button" class="fab" data-open-report aria-label="Nuevo reporte">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h6l1.5 2H20a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h3.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+    <span>Reportar</span>
+  </button>
+
+  <!-- FORMULARIO DE REPORTE -->
+  <dialog id="reportDialog" aria-labelledby="report-title">
+    <form id="reportForm" method="dialog" novalidate>
+      <div class="sheet-head">
+        <h2 id="report-title">Nuevo reporte</h2>
+        <button type="button" class="icon-btn" data-close aria-label="Cerrar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <fieldset class="photo-field">
+        <legend>Foto</legend>
+        <label class="photo-drop" id="photoDrop">
+          <input type="file" id="photoInput" accept="image/*" capture="environment">
+          <img id="photoPreview" alt="" hidden>
+          <span class="photo-hint" id="photoHint">
+            <strong>Tomar foto</strong>
+            <small>En el celular abre la cámara trasera</small>
+          </span>
+        </label>
+        <label class="upload-alt">
+          <input type="file" id="galleryInput" accept="image/*">
+          o elegir una imagen de la galería
+        </label>
+      </fieldset>
+
+      <fieldset class="gps-field">
+        <legend>Ubicación</legend>
+        <div class="gps-box" id="gpsBox" data-state="idle">
+          <p id="gpsText">Buscando tu ubicación…</p>
+          <p class="gps-coords" id="gpsCoords"></p>
+        </div>
+        <div class="gps-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="gpsRetry">Usar mi GPS</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="gpsSimulate">Simular ubicación en la zona elegida</button>
+        </div>
+      </fieldset>
+
+      <label class="field">
+        <span>Facultad o sector</span>
+        <select id="zoneSelect" required></select>
+      </label>
+
+      <fieldset class="type-field">
+        <legend>¿Qué encontraste?</legend>
+        <div class="type-options" id="typeOptions"></div>
+      </fieldset>
+
+      <label class="field">
+        <span>Comentario</span>
+        <textarea id="comment" rows="3" maxlength="280" placeholder="Se encuentra sucio el basurero de aquí, por favor venir a limpiar." required></textarea>
+      </label>
+
+      <p class="form-error" id="formError" role="alert"></p>
+
+      <div class="sheet-actions">
+        <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
+        <button type="submit" class="btn btn-primary">Publicar reporte</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
