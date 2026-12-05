@@ -1,4 +1,4 @@
-/* ESPOCH Limpia — Mobile-first */
+/* EcoClick ESPOCH — Mobile-first */
 :root {
   --nieve: #EEF2F0;
   --papel: #FFFFFF;
@@ -63,7 +63,7 @@ h1, h2 {
   color: #fff;
 }
 .brand { display: flex; align-items: center; gap: .6rem; }
-.brand-mark { width: 36px; height: 36px; flex: none; }
+.brand-mark { width: 40px; height: 40px; flex: none; object-fit: contain; border-radius: 8px; }
 .brand strong {
   display: block; font-stretch: 75%; font-weight: 850;
   font-size: 1.2rem; line-height: 1;

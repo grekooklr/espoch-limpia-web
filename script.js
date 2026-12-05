@@ -1,4 +1,4 @@
-/* ESPOCH Limpia — foro ambiental del campus matriz (Riobamba) */
+/* EcoClick ESPOCH — foro ambiental del campus matriz (Riobamba) */
 (() => {
   "use strict";
 
