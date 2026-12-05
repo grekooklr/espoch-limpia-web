@@ -186,6 +186,7 @@ body[data-mode="personal"] main { padding-top: 1.25rem; }
 .live { margin: 0; font-size: .85rem; color: var(--gris); display: flex; align-items: center; gap: .4rem; white-space: nowrap; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--paramo); animation: pulse 2s infinite; }
 @keyframes pulse { 50% { opacity: .3; } }
+.live.is-offline .dot { background: var(--ambar); animation: none; }
 
 .filters { display: grid; gap: .75rem; margin: 1rem 0 1.25rem; }
 .field-inline { display: grid; gap: .25rem; font-size: .85rem; font-weight: 600; }
