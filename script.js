@@ -55,9 +55,9 @@
   const typeById = id => TYPES.find(t => t.id === id);
 
   const STATUS = {
-    pendiente: { label: "Pendiente", order: 0 },
-    camino: { label: "En camino", order: 1 },
-    limpio: { label: "Limpio", order: 2 },
+    pendiente: { label: "Pendiente" },
+    camino: { label: "En camino" },
+    limpio: { label: "Limpio" },
   };
 
   /* ---------- Utilidades ---------- */
@@ -100,7 +100,6 @@
     const d = Math.round(h / 24);
     return d === 1 ? "ayer" : `hace ${d} días`;
   }
-  const isToday = ts => ts && new Date(ts).toDateString() === new Date().toDateString();
 
   /* ---------- Fotos de ejemplo (ilustraciones SVG embebidas) ---------- */
   function samplePhoto(kind, sky) {
@@ -161,7 +160,7 @@
   let loaded = false; // true tras la primera respuesta de Firebase
   let filter = { zone: "all", status: "all" };
   let mode = "foro";
-  try { const m = localStorage.getItem(MODE_KEY); if (m === "personal" || m === "mis") mode = m; } catch (_) { /* sin acceso */ }
+  try { const m = localStorage.getItem(MODE_KEY); if (m === "mis") mode = m; } catch (_) { /* sin acceso */ }
   let lastRenderedIds = new Set();
 
   /* ---------- Autor local: ID del navegador y reportes creados desde este dispositivo ---------- */
@@ -321,23 +320,15 @@
   /* ---------- Feed ---------- */
   function sortedReports() {
     const list = reports.filter(r =>
-      (mode !== "mis" || isMine(r)) &&
       (filter.zone === "all" || zoneOf(r).id === filter.zone) &&
       (filter.status === "all" || r.status === filter.status));
-    if (mode === "personal") {
-      return list.sort((a, b) =>
-        STATUS[a.status].order - STATUS[b.status].order ||
-        typeById(a.type).weight - typeById(b.type).weight ||
-        a.createdAt - b.createdAt);
-    }
     return list.sort((a, b) => b.createdAt - a.createdAt);
   }
 
-  function postHTML(r, idx) {
+  function postHTML(r) {
     const z = zoneOf(r), t = typeById(r.type), st = STATUS[r.status];
     const outside = !inPerimeter(r.lat, r.lng);
     const isNew = !lastRenderedIds.has(r.id);
-    const prio = mode === "personal" && r.status !== "limpio" ? `<span class="priority">Prioridad ${idx + 1}</span>` : "";
     return `
       <li class="post ${isNew ? "is-new" : ""}" data-status="${r.status}" data-id="${esc(r.id)}">
         <div class="post-photo">
@@ -349,7 +340,6 @@
             <h3 class="post-zone">${esc(z.name)}</h3>
             <span class="status" data-s="${r.status}">${st.label}</span>
           </div>
-          ${prio}
           ${r.comment ? `<p class="post-comment">${esc(r.comment)}</p>` : ""}
           ${mapHTML(r.lat, r.lng, z, r.simulated)}
           <p class="post-meta">
@@ -360,10 +350,6 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
               Eliminar</button>` : ""}
           </p>
-          <div class="post-actions">
-            <button type="button" class="btn btn-going" data-act="camino" ${r.status !== "pendiente" ? "disabled" : ""}>En atención</button>
-            <button type="button" class="btn btn-done" data-act="limpio" ${r.status === "limpio" ? "disabled" : ""}>Limpio / Vaciado</button>
-          </div>
         </div>
       </li>`;
   }
@@ -387,8 +373,7 @@
   /* El feed se reconcilia por id en vez de reconstruirse: así los iframes de Google Maps
      nunca se recargan (ni parpadean) cuando llega una actualización cada 4 s.
      El orden visual se da con CSS `order` porque mover un iframe en el DOM lo recarga. */
-  const prioLabel = (r, idx) => (mode === "personal" && r.status !== "limpio" ? idx + 1 : 0);
-  const postSig = (r, idx) => JSON.stringify({ ...r, photo: r.photo.length, prio: prioLabel(r, idx), del: canDelete(r) });
+  const postSig = r => JSON.stringify({ ...r, photo: r.photo.length, del: canDelete(r) });
 
   function renderFeed() {
     const ul = $("#feedList");
@@ -398,27 +383,24 @@
     existing.forEach((li, id) => { if (!wanted.has(id)) li.remove(); });
     list.forEach((r, idx) => {
       let li = existing.get(r.id);
-      const sig = postSig(r, idx);
+      const sig = postSig(r);
       if (!li) {
-        ul.insertAdjacentHTML("beforeend", postHTML(r, idx));
+        ul.insertAdjacentHTML("beforeend", postHTML(r));
         li = ul.lastElementChild;
       } else if (li.dataset.sig !== sig) {
-        updatePost(li, r, idx);
+        updatePost(li, r);
       }
       li.dataset.sig = sig;
       li.style.order = idx;
     });
     $("#emptyState").hidden = !loaded || list.length > 0;
-    $("#emptyText").textContent = mode === "mis" && !reports.some(isMine)
-      ? "Aún no tienes reportes registrados desde este dispositivo."
-      : "No hay reportes con estos filtros.";
     lastRenderedIds = new Set(reports.map(r => r.id));
   }
 
   // Actualiza una tarjeta existente sin tocar su mapa (salvo que cambien las coordenadas)
-  function updatePost(li, r, idx) {
+  function updatePost(li, r) {
     const tpl = document.createElement("template");
-    tpl.innerHTML = postHTML(r, idx).trim();
+    tpl.innerHTML = postHTML(r).trim();
     const fresh = tpl.content.firstElementChild;
     li.dataset.status = r.status;
     const oldPhoto = $(".post-photo", li), newPhoto = $(".post-photo", fresh);
@@ -440,69 +422,63 @@
   }
   // Refresca solo los textos de hora: reconstruir el feed recargaría todos los mapas
   function refreshTimes() {
-    $$("#feedList time[data-ts]").forEach(el => {
+    $$("#feedList time[data-ts], #mineList time[data-ts]").forEach(el => {
       const ts = Number(el.dataset.ts);
       el.textContent = `${fmtTime(ts)} (${fmtAgo(ts)})`;
     });
   }
 
-  function renderTally() {
-    const done = reports.filter(r => r.status === "limpio" && isToday(r.cleanedAt)).length;
-    setCount("#countDone", done);
-    setCount("#countGoing", reports.filter(r => r.status === "camino").length);
-    setCount("#countPending", reports.filter(r => r.status === "pendiente").length);
+  /* Mis reportes: solo los creados desde este dispositivo (authorId o clave guardada),
+     con foto, tipo, facultad, fecha, estado en vivo y botón para eliminar. */
+  function mineHTML(r) {
+    const z = zoneOf(r), t = typeById(r.type), st = STATUS[r.status];
+    return `
+      <li class="post" data-status="${r.status}" data-id="${esc(r.id)}">
+        <div class="post-photo">
+          <img src="${esc(r.photo)}" alt="Foto del reporte: ${esc(t.name.toLowerCase())} en ${esc(z.short)}" loading="lazy">
+          <span class="post-type">${esc(t.name)}</span>
+        </div>
+        <div class="post-body">
+          <div class="post-top">
+            <h3 class="post-zone">${esc(z.name)}</h3>
+            <span class="status" data-s="${r.status}">${st.label}</span>
+          </div>
+          <p class="post-meta">
+            <time datetime="${new Date(r.createdAt).toISOString()}" data-ts="${r.createdAt}">${fmtTime(r.createdAt)} (${fmtAgo(r.createdAt)})</time>
+            <button type="button" class="btn-delete" data-delete aria-label="Eliminar este reporte">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Eliminar</button>
+          </p>
+        </div>
+      </li>`;
   }
-  function setCount(sel, n) {
-    const el = $(sel);
-    if (el.textContent !== String(n)) {
-      const grew = Number(el.textContent) < n;
-      el.textContent = n;
-      if (grew) { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); }
-    }
-  }
-
+  let mineSig = "";
   function renderMine() {
-    const mine = reports.filter(isMine);
-    $("#minePending").textContent = mine.filter(r => r.status === "pendiente").length;
-    $("#mineGoing").textContent = mine.filter(r => r.status === "camino").length;
-    $("#mineDone").textContent = mine.filter(r => r.status === "limpio").length;
+    const mine = reports.filter(isMine).sort((a, b) => b.createdAt - a.createdAt);
+    // Solo se reconstruye si cambió algo (evita recargar las fotos en cada sondeo)
+    const sig = JSON.stringify(mine.map(r => [r.id, r.status, r.zone, r.type, r.photo.length]));
+    if (sig !== mineSig) {
+      mineSig = sig;
+      $("#mineList").innerHTML = mine.map(mineHTML).join("");
+    }
+    $("#mineEmpty").hidden = !loaded || mine.length > 0;
   }
+  $("#mineList").addEventListener("click", e => {
+    const del = e.target.closest("[data-delete]");
+    if (del) deleteReport(del.closest(".post").dataset.id);
+  });
 
   function render() {
     renderMap();
     renderFeed();
-    renderTally();
     renderMine();
     $$(".status-filter button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.status === filter.status)));
   }
 
-  // Cambio de estado: se muestra al instante y se envía con PATCH; si falla, se revierte
-  $("#feedList").addEventListener("click", async e => {
+  // El estado de los reportes solo lo cambia el personal desde limpieza.html
+  $("#feedList").addEventListener("click", e => {
     const del = e.target.closest("[data-delete]");
-    if (del) { deleteReport(del.closest(".post").dataset.id); return; }
-    const btn = e.target.closest("[data-act]");
-    if (!btn) return;
-    const id = btn.closest(".post").dataset.id;
-    const r = reports.find(x => x.id === id);
-    if (!r) return;
-    const before = { status: r.status, updatedAt: r.updatedAt, cleanedAt: r.cleanedAt };
-    const now = Date.now();
-    const patch = { status: btn.dataset.act, updatedAt: now };
-    if (patch.status === "limpio") patch.cleanedAt = now;
-    Object.assign(r, patch);
-    render();
-    try {
-      await write(() => api(`/${encodeURIComponent(id)}`, "PATCH", patch));
-      toast(r.status === "limpio"
-        ? `Marcado como limpio: ${zoneOf(r).short}.`
-        : `Marcado en atención: ${zoneOf(r).short}. El foro ya lo muestra “En camino”.`);
-    } catch (_) {
-      Object.assign(r, before);
-      if (before.cleanedAt === undefined) delete r.cleanedAt;
-      if (before.updatedAt === undefined) delete r.updatedAt;
-      render();
-      toast("No se pudo guardar el cambio. Revisa tu conexión e inténtalo otra vez.");
-    }
+    if (del) deleteReport(del.closest(".post").dataset.id);
   });
 
   /* Eliminar: solo reportes propios. Se quita de la vista al instante y se borra en Firebase
@@ -552,10 +528,12 @@
   /* ---------- Modo de vista ---------- */
   function applyMode() {
     document.body.dataset.mode = mode;
-    $(".staff-panel").hidden = mode !== "personal";
     $(".mine-panel").hidden = mode !== "mis";
+    // En "Mis reportes" se ocultan la portada, el mapa, los filtros, el muro general y el botón flotante
+    $(".hero").hidden = mode === "mis";
+    $(".feed-wrap").hidden = mode === "mis";
+    $(".fab").hidden = mode === "mis";
     $$(".mode-switch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.setMode === mode)));
-    $("#feed-title").textContent = { personal: "Tachos por atender", mis: "Mis reportes publicados" }[mode] || "Reportes del campus";
     try { localStorage.setItem(MODE_KEY, mode); } catch (_) { /* sin acceso */ }
     render();
   }

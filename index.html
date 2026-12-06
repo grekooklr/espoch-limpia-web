@@ -32,7 +32,6 @@
     </div>
     <div class="mode-switch" role="group" aria-label="Cambiar vista">
       <button type="button" data-set-mode="foro" aria-pressed="true">Foro</button>
-      <button type="button" data-set-mode="personal" aria-pressed="false">Personal de limpieza</button>
       <button type="button" data-set-mode="mis" aria-pressed="false">Mis reportes</button>
     </div>
   </header>
@@ -43,7 +42,6 @@
       <div class="hero-copy">
         <h1 id="hero-title">Si ves un basurero lleno, repórtalo desde aquí.</h1>
         <p>Toma una foto, el GPS marca el lugar y el personal de limpieza de la ESPOCH lo ve al instante.</p>
-        <button type="button" class="btn btn-primary hero-cta" data-open-report>Reportar con la cámara</button>
       </div>
 
       <figure class="campus" aria-labelledby="campus-cap">
@@ -55,28 +53,11 @@
       </figure>
     </section>
 
-    <!-- PANEL PERSONAL -->
-    <section class="staff-panel" aria-labelledby="staff-title" hidden>
-      <div class="staff-head">
-        <h2 id="staff-title">Ruta de limpieza</h2>
-        <p>Primero los basureros llenos que llevan más tiempo esperando.</p>
-      </div>
-      <dl class="tally">
-        <div class="tally-main"><dt>Tachos atendidos hoy</dt><dd id="countDone">0</dd></div>
-        <div><dt>En camino</dt><dd id="countGoing">0</dd></div>
-        <div><dt>Pendientes</dt><dd id="countPending">0</dd></div>
-      </dl>
-    </section>
-
-    <!-- PANEL MIS REPORTES -->
+    <!-- PANEL MIS REPORTES: vista aislada, solo los reportes creados desde este dispositivo -->
     <section class="mine-panel" aria-labelledby="mine-title" hidden>
       <h2 id="mine-title">Mis reportes</h2>
-      <p>Los reportes que publicaste desde este dispositivo, con su estado en vivo. Puedes eliminarlos cuando quieras.</p>
-      <dl class="mine-tally">
-        <div><dt>Pendientes</dt><dd id="minePending">0</dd></div>
-        <div><dt>En camino</dt><dd id="mineGoing">0</dd></div>
-        <div><dt>Limpios</dt><dd id="mineDone">0</dd></div>
-      </dl>
+      <ol class="feed mine-list" id="mineList"></ol>
+      <p class="empty" id="mineEmpty" hidden>Aún no has enviado ningún reporte desde este dispositivo.</p>
     </section>
 
     <!-- FEED -->
