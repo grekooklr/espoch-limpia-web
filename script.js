@@ -43,7 +43,7 @@
   const zoneById = id => ZONES.find(z => z.id === id);
   const zoneOf = r => zoneById(r.zone) || nearestZone(r.lat, r.lng);
 
-  const mapsEmbedUrl = (lat, lng) => `https://maps.google.com/maps?q=${lat},${lng}&t=m&z=18&output=embed`;
+  const mapsEmbedUrl = (lat, lng) => `https://maps.google.com/maps?q=${lat},${lng}&z=16&output=embed`;
   const mapsOpenUrl = (lat, lng) => `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 
   const TYPES = [
@@ -87,9 +87,9 @@
     }, { z: null, d: Infinity }).z;
   }
 
-  const fmtTime = ts => new Date(ts).toLocaleString("es-EC", {
-    day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit",
-  });
+  // El comentario solo se muestra en reportes de la categoría "Otros"
+  const otrosComment = r => String(r.type).toLowerCase() === "otros" && typeof r.comment === "string"
+    ? r.comment.trim() : "";
   function fmtAgo(ts) {
     const s = Math.round((Date.now() - ts) / 1000);
     if (s < 45) return "hace un momento";
@@ -343,10 +343,10 @@
             <h3 class="post-zone">${esc(z.name)}</h3>
             <span class="status" data-s="${r.status}">${st.label}</span>
           </div>
-          ${r.comment ? `<p class="post-comment">${esc(r.comment)}</p>` : ""}
+          ${otrosComment(r) ? `<p class="post-comment">${esc(otrosComment(r))}</p>` : ""}
           ${mapHTML(r.lat, r.lng, z, r.simulated)}
           <p class="post-meta">
-            <time datetime="${new Date(r.createdAt).toISOString()}" data-ts="${r.createdAt}">${fmtTime(r.createdAt)} (${fmtAgo(r.createdAt)})</time>
+            <time datetime="${new Date(r.createdAt).toISOString()}" data-ts="${r.createdAt}">${fmtAgo(r.createdAt)}</time>
             ${outside ? '<span class="outside">Fuera del perímetro ESPOCH</span>' : ""}
             ${canDelete(r) ? `<button type="button" class="btn-delete" data-delete aria-label="Eliminar este reporte">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -426,7 +426,7 @@
   function refreshTimes() {
     $$("#feedList time[data-ts], #mineList time[data-ts]").forEach(el => {
       const ts = Number(el.dataset.ts);
-      el.textContent = `${fmtTime(ts)} (${fmtAgo(ts)})`;
+      el.textContent = fmtAgo(ts);
     });
   }
 
@@ -445,8 +445,9 @@
             <h3 class="post-zone">${esc(z.name)}</h3>
             <span class="status" data-s="${r.status}">${st.label}</span>
           </div>
+          ${otrosComment(r) ? `<p class="post-comment">${esc(otrosComment(r))}</p>` : ""}
           <p class="post-meta">
-            <time datetime="${new Date(r.createdAt).toISOString()}" data-ts="${r.createdAt}">${fmtTime(r.createdAt)} (${fmtAgo(r.createdAt)})</time>
+            <time datetime="${new Date(r.createdAt).toISOString()}" data-ts="${r.createdAt}">${fmtAgo(r.createdAt)}</time>
             ${canDelete(r) ? `<button type="button" class="btn-delete" data-delete aria-label="Eliminar este reporte">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
               Eliminar</button>` : ""}

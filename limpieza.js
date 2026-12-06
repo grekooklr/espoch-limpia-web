@@ -47,9 +47,6 @@
   const zoneOf = r => zoneById(r.zone) || nearestZone(r.lat, r.lng);
   const mapsUrl = (lat, lng) => `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
 
-  const fmtTime = ts => new Date(ts).toLocaleString("es-EC", {
-    weekday: "short", day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
-  });
   function fmtAgo(ts) {
     const s = Math.round((Date.now() - ts) / 1000);
     if (s < 45) return "hace un momento";
@@ -137,8 +134,8 @@
 
   function cardHTML(r) {
     const z = zoneOf(r), t = TYPES[r.type], st = STATUS[r.status];
-    const coords = `${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}`;
-    const comment = typeof r.comment === "string" ? r.comment.trim() : "";
+    // El comentario solo se muestra en reportes de la categoría "Otros"
+    const comment = String(r.type).toLowerCase() === "otros" && typeof r.comment === "string" ? r.comment.trim() : "";
     const stateBtn = (s, label) => {
       const on = r.status === s;
       return `<button type="button" class="btn" data-set="${s}" aria-pressed="${on}">${label}</button>`;
@@ -152,15 +149,14 @@
         <div class="post-body">
           <div class="post-top">
             <div>
-              <p class="post-title">${esc(t.name)}</p>
               <h2 class="post-zone">${esc(z.name)}</h2>
+              <p class="post-title">${esc(t.name)}</p>
             </div>
             <span class="status" data-s="${r.status}">${st.label}</span>
           </div>
           ${comment ? `<p class="post-comment">${esc(comment)}</p>` : ""}
           <p class="post-meta">
-            <time datetime="${new Date(r.createdAt).toISOString()}" data-ts="${r.createdAt}">${fmtTime(r.createdAt)} · ${fmtAgo(r.createdAt)}</time>
-            <span class="post-coords">GPS ${coords}</span>
+            <time datetime="${new Date(r.createdAt).toISOString()}" data-ts="${r.createdAt}">${fmtAgo(r.createdAt)}</time>
           </p>
           <a class="btn btn-ghost btn-sm btn-maps" href="${mapsUrl(r.lat, r.lng)}" target="_blank" rel="noopener">
             ${pinIcon} Ver ubicación en Google Maps
@@ -225,7 +221,7 @@
   function refreshTimes() {
     $$("#feedList time[data-ts]").forEach(el => {
       const ts = Number(el.dataset.ts);
-      el.textContent = `${fmtTime(ts)} · ${fmtAgo(ts)}`;
+      el.textContent = fmtAgo(ts);
     });
   }
 

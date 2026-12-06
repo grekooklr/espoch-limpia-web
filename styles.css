@@ -112,7 +112,6 @@ main { max-width: var(--max); margin: 0 auto; padding: 0 var(--pad); }
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem;
   padding: .7rem 1rem; font-size: .85rem; border-top: 1px solid var(--linea);
 }
-.campus .coords { color: var(--gris); }
 
 /* SVG map pieces */
 .map-perimeter { fill: #F6F9F7; stroke: var(--basalto); stroke-width: 1.5; stroke-dasharray: 5 4; }
@@ -188,8 +187,7 @@ body[data-mode="mis"] main { padding-top: 1.25rem; }
 .tally dd.bump { animation: bump .5s ease; }
 @keyframes bump { 40% { transform: scale(1.18); color: var(--ambar); } }
 
-.post-title { margin: 0; font-size: .82rem; font-weight: 700; color: var(--gris); text-transform: uppercase; letter-spacing: .04em; }
-.post-coords { font-variant-numeric: tabular-nums; }
+.post-title { margin: .2rem 0 0; font-size: .82rem; font-weight: 700; color: var(--gris); text-transform: uppercase; letter-spacing: .04em; }
 .btn-maps { width: 100%; background: var(--papel); }
 .btn-maps svg { width: 18px; height: 18px; color: var(--rojo); }
 .btn-maps:hover svg { color: #fff; }
