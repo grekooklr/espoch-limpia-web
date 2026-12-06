@@ -6,6 +6,8 @@
   const DB_URL = "https://ecoclick-espoch-default-rtdb.firebaseio.com/reportes";
   const POLL_MS = 4000;
   const MODE_KEY = "espochLimpia.mode";
+  const USER_KEY = "ecoclick_user_id";
+  const MINE_KEY = "ecoclick_mis_reportes";
 
   /* ---------- Campus: plano esquemático (coordenadas del SVG 400x300) ----------
      Proyección lineal: y 20→280 = lat −1.6510→−1.6585 ; x 20→380 = lng −78.6835→−78.6755
@@ -160,6 +162,32 @@
   let mode = "foro";
   try { if (localStorage.getItem(MODE_KEY) === "personal") mode = "personal"; } catch (_) { /* sin acceso */ }
   let lastRenderedIds = new Set();
+
+  /* ---------- Autor local: ID del navegador y reportes creados desde este dispositivo ---------- */
+  const randomId = () => (window.crypto && crypto.randomUUID)
+    ? crypto.randomUUID()
+    : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+  const localUserId = (() => {
+    try {
+      let id = localStorage.getItem(USER_KEY);
+      if (!id) { id = randomId(); localStorage.setItem(USER_KEY, id); }
+      return id;
+    } catch (_) { return randomId(); } // sin almacenamiento: vale solo para esta sesión
+  })();
+  let myReports = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem(MINE_KEY) || "[]");
+    if (Array.isArray(saved)) myReports = saved.filter(x => typeof x === "string");
+  } catch (_) { /* sin acceso o dato corrupto */ }
+  function setMine(list) {
+    myReports = list;
+    try { localStorage.setItem(MINE_KEY, JSON.stringify(myReports)); } catch (_) { /* sin acceso */ }
+  }
+  const addMine = id => { if (!myReports.includes(id)) setMine([...myReports, id]); };
+  const removeMine = id => setMine(myReports.filter(x => x !== id));
+  // Los reportes de ejemplo nunca muestran el botón de eliminar
+  const canDelete = r => !String(r.id).startsWith("ejemplo-") &&
+    (r.authorId === localUserId || myReports.includes(r.id));
 
   /* ---------- Firebase (REST) ----------
      Sin cabecera Content-Type: el cuerpo va como texto plano y Firebase lo lee como JSON. */
@@ -322,6 +350,9 @@
             <time datetime="${new Date(r.createdAt).toISOString()}" data-ts="${r.createdAt}">${fmtTime(r.createdAt)} (${fmtAgo(r.createdAt)})</time>
             ${outside ? '<span class="outside">Fuera del perímetro ESPOCH</span>' : ""}
             ${r.status === "limpio" && r.cleanedAt ? `<span>Limpiado ${fmtAgo(r.cleanedAt)}</span>` : ""}
+            ${canDelete(r) ? `<button type="button" class="btn-delete" data-delete aria-label="Eliminar este reporte">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Eliminar</button>` : ""}
           </p>
           <div class="post-actions">
             <button type="button" class="btn btn-going" data-act="camino" ${r.status !== "pendiente" ? "disabled" : ""}>En atención</button>
@@ -351,7 +382,7 @@
      nunca se recargan (ni parpadean) cuando llega una actualización cada 4 s.
      El orden visual se da con CSS `order` porque mover un iframe en el DOM lo recarga. */
   const prioLabel = (r, idx) => (mode === "personal" && r.status !== "limpio" ? idx + 1 : 0);
-  const postSig = (r, idx) => JSON.stringify({ ...r, photo: r.photo.length, prio: prioLabel(r, idx) });
+  const postSig = (r, idx) => JSON.stringify({ ...r, photo: r.photo.length, prio: prioLabel(r, idx), del: canDelete(r) });
 
   function renderFeed() {
     const ul = $("#feedList");
@@ -430,6 +461,8 @@
 
   // Cambio de estado: se muestra al instante y se envía con PATCH; si falla, se revierte
   $("#feedList").addEventListener("click", async e => {
+    const del = e.target.closest("[data-delete]");
+    if (del) { deleteReport(del.closest(".post").dataset.id); return; }
     const btn = e.target.closest("[data-act]");
     if (!btn) return;
     const id = btn.closest(".post").dataset.id;
@@ -454,6 +487,28 @@
       toast("No se pudo guardar el cambio. Revisa tu conexión e inténtalo otra vez.");
     }
   });
+
+  /* Eliminar: solo reportes propios. Se quita de la vista al instante y se borra en Firebase
+     con DELETE; los demás dispositivos lo dejan de ver en su próximo sondeo. Si falla, vuelve. */
+  async function deleteReport(id) {
+    const idx = reports.findIndex(x => x.id === id);
+    const r = reports[idx];
+    if (!r || !canDelete(r)) return;
+    if (!confirm("¿Eliminar este reporte?")) return;
+    reports.splice(idx, 1);
+    render();
+    try {
+      await write(() => api(`/${encodeURIComponent(id)}`, "DELETE"));
+      removeMine(id);
+      lastPayload = null; // fuerza a releer el muro en el siguiente sondeo
+      toast("Reporte eliminado.");
+      sync();
+    } catch (_) {
+      if (!reports.some(x => x.id === id)) reports.splice(Math.min(idx, reports.length), 0, r);
+      render();
+      toast("No se pudo eliminar el reporte. Revisa tu conexión e inténtalo otra vez.");
+    }
+  }
 
   /* ---------- Filtros ---------- */
   function fillZoneSelects() {
@@ -621,7 +676,7 @@
     if (err) { $("#formError").textContent = err; return; }
 
     const r = { zone, type, comment, status: "pendiente", createdAt: Date.now(),
-      lat: draft.lat, lng: draft.lng, simulated: draft.simulated, photo: draft.photo };
+      lat: draft.lat, lng: draft.lng, simulated: draft.simulated, photo: draft.photo, authorId: localUserId };
     const submitBtn = $('button[type="submit"]', form);
     submitting = true;
     submitBtn.disabled = true;
@@ -630,6 +685,7 @@
     try {
       const res = await write(() => api("", "POST", r));
       r.id = (await res.json()).name; // clave generada por Firebase
+      addMine(r.id);
     } catch (_) {
       $("#formError").textContent = "No se pudo publicar el reporte. Revisa tu conexión e inténtalo otra vez.";
       return;

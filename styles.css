@@ -388,3 +388,13 @@ legend, .field > span { font-weight: 700; font-size: .92rem; margin-bottom: .35r
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Botón discreto para eliminar un reporte propio */
+.btn-delete {
+  display: inline-flex; align-items: center; gap: .25rem;
+  margin-left: auto; padding: .2rem .45rem; min-height: 28px;
+  background: none; border: 1px solid transparent; border-radius: var(--r-sm);
+  color: #B5525F; font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer;
+}
+.btn-delete svg { width: 15px; height: 15px; }
+.btn-delete:hover, .btn-delete:focus-visible { color: var(--rojo); border-color: #E6C2C7; background: #FBEFF1; }
