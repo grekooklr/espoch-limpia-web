@@ -324,7 +324,7 @@ legend, .field > span { font-weight: 700; font-size: .92rem; margin-bottom: .35r
   aspect-ratio: 16 / 9; border: 2px dashed var(--basalto); border-radius: var(--r-md);
   background: var(--nieve); overflow: hidden; cursor: pointer; text-align: center;
 }
-.photo-drop input, .upload-alt input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.photo-drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .photo-drop:focus-within { outline: 3px solid var(--cielo); outline-offset: 2px; }
 .photo-drop img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .photo-hint strong { display: block; font-size: 1.1rem; }
@@ -335,8 +335,6 @@ legend, .field > span { font-weight: 700; font-size: .92rem; margin-bottom: .35r
 }
 .photo-drop.has-photo .photo-hint small { display: none; }
 .photo-drop.has-photo .photo-hint strong { font-size: .85rem; }
-.upload-alt { display: inline-block; margin-top: .4rem; font-size: .88rem; color: var(--cielo); text-decoration: underline; cursor: pointer; position: relative; }
-.upload-alt:focus-within { outline: 3px solid var(--cielo); }
 
 .gps-box {
   border-radius: var(--r-md); padding: .7rem .9rem; background: var(--nieve);
@@ -346,7 +344,6 @@ legend, .field > span { font-weight: 700; font-size: .92rem; margin-bottom: .35r
 .gps-box[data-state="ok"] { border-left-color: var(--paramo); background: var(--paramo-claro); }
 .gps-box[data-state="warn"] { border-left-color: var(--ambar); background: var(--ambar-claro); }
 .gps-box[data-state="error"] { border-left-color: var(--rojo); background: #F7DDE1; }
-.gps-coords { font-size: .85rem; color: var(--gris); font-variant-numeric: tabular-nums; }
 .gps-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .5rem; }
 
 .type-options { display: grid; gap: .5rem; }

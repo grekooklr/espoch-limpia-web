@@ -572,10 +572,9 @@
   dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });
   dialog.addEventListener("close", () => { gpsToken++; });
 
-  function setGPS(state, text, coords = "") {
+  function setGPS(state, text) {
     $("#gpsBox").dataset.state = state;
     $("#gpsText").textContent = text;
-    $("#gpsCoords").textContent = coords;
   }
 
   // Muestra en el formulario el mismo mapa de Google que tendrá el reporte publicado
@@ -586,27 +585,21 @@
   }
 
   // La ubicación siempre viene del GPS real del dispositivo
-  function applyLocation(lat, lng, accuracy) {
-    draft.lat = lat; draft.lng = lng; draft.accuracy = accuracy; draft.simulated = false;
+  // El pin y el enlace de Google Maps usan exactamente estas coordenadas del GPS
+  function applyLocation(lat, lng) {
+    draft.lat = lat; draft.lng = lng; draft.simulated = false;
     if (inPerimeter(lat, lng) && !$("#zoneSelect").value) $("#zoneSelect").value = nearestZone(lat, lng).id;
     updateLocationText();
     showFormMap();
   }
 
-  // Texto de ubicación: coordenadas GPS + facultad o sector elegido
+  // Mensaje amigable de ubicación, sin mostrar coordenadas ni precisión
   function updateLocationText() {
-    const z = zoneById($("#zoneSelect").value);
-    if (draft.lat == null) {
-      if (z) setGPS("idle", `Facultad o sector: ${z.name}. Usa tu GPS para marcar la ubicación.`);
-      return;
-    }
-    const coords = `${draft.lat.toFixed(5)}, ${draft.lng.toFixed(5)}${draft.accuracy ? ` · precisión ±${Math.round(draft.accuracy)} m` : ""}`;
-    const place = z ? ` · ${z.short}` : "";
+    if (draft.lat == null) return;
     if (inPerimeter(draft.lat, draft.lng)) {
-      setGPS("ok", `GPS real: estás dentro del campus ESPOCH${place}.`, coords);
+      setGPS("ok", "Ubicación GPS obtenida correctamente.");
     } else {
-      const km = distanceKm(draft.lat, draft.lng, -1.655, -78.678);
-      setGPS("warn", `GPS real: estás a ${km < 10 ? km.toFixed(1) : Math.round(km)} km del campus ESPOCH${place}.`, coords);
+      setGPS("warn", "Ubicación GPS obtenida correctamente, pero parece que estás fuera del campus ESPOCH.");
     }
   }
 
@@ -621,7 +614,7 @@
     }
     setGPS("idle", "Buscando tu ubicación…");
     navigator.geolocation.getCurrentPosition(
-      pos => { if (token === gpsToken) applyLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy); },
+      pos => { if (token === gpsToken) applyLocation(pos.coords.latitude, pos.coords.longitude); },
       err => {
         if (token !== gpsToken) return;
         const msg = err.code === 1
@@ -629,14 +622,17 @@
           : "No se pudo obtener el GPS. Sal a un lugar abierto y pulsa “Usar mi GPS”.";
         setGPS("error", msg);
       },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
+      // maximumAge 0: siempre una lectura nueva del GPS, nunca una posición guardada
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
   }
   $("#gpsRetry").addEventListener("click", requestGPS);
-  // Elegir una facultad solo actualiza el texto y la etiqueta del mapa; las coordenadas siguen siendo las del GPS
+  // La facultad o sector es solo una etiqueta de referencia: no toca las coordenadas
+  // GPS ni recarga el mapa; únicamente cambia el nombre mostrado sobre la vista previa.
   $("#zoneSelect").addEventListener("change", () => {
-    updateLocationText();
-    if (draft.lat != null) showFormMap();
+    const z = zoneById($("#zoneSelect").value);
+    const label = $("#formMap .post-map-place strong");
+    if (z && label) label.textContent = z.name;
   });
   $("#typeOptions").addEventListener("change", syncCommentField);
 
@@ -664,7 +660,6 @@
     img.src = url;
   }
   $("#photoInput").addEventListener("change", e => readPhoto(e.target.files[0]));
-  $("#galleryInput").addEventListener("change", e => readPhoto(e.target.files[0]));
 
   let submitting = false;
   form.addEventListener("submit", async e => {
