@@ -186,9 +186,12 @@
   const addMine = id => { if (!myReports.includes(id)) setMine([...myReports, id]); };
   const removeMine = id => setMine(myReports.filter(x => x !== id));
   // Los reportes de ejemplo nunca muestran el botón de eliminar
-  const canDelete = r => !String(r.id).startsWith("ejemplo-") &&
+  const isMine = r => !String(r.id).startsWith("ejemplo-") &&
     (r.authorId === localUserId || myReports.includes(r.id));
-  const isMine = canDelete;
+  // Un reporte ya limpio no se puede eliminar: queda como historial del trabajo del personal
+  const canDelete = r => isMine(r) && r.status !== "limpio";
+  // Los reportes limpios no se muestran en el Foro (siguen en Firebase y en "Mis reportes")
+  const isOpen = r => r.status !== "limpio";
 
   /* ---------- Firebase (REST) ----------
      Sin cabecera Content-Type: el cuerpo va como texto plano y Firebase lo lee como JSON. */
@@ -270,7 +273,7 @@
   /* ---------- Plano del campus ---------- */
   function renderMap() {
     const svg = $("#campusMap");
-    const pending = id => reports.filter(r => zoneOf(r).id === id && r.status !== "limpio").length;
+    const pending = id => reports.filter(r => isOpen(r) && zoneOf(r).id === id).length;
     const peaks = `<path class="map-peak" d="M250 22 l14 -10 l8 6 l12 -12 l18 16"/>`;
     const roads = `
       <path class="map-road" d="M60 100 C150 120 250 150 370 190"/>
@@ -296,7 +299,7 @@
       <text class="map-label" x="30" y="296">Av. Canónigo Ramos · Panamericana Sur</text>
       <text class="map-label" x="300" y="16">N ↑ Chimborazo</text>
       ${zones}`;
-    const total = reports.filter(r => r.status !== "limpio").length;
+    const total = reports.filter(isOpen).length;
     $("#mapSummary").textContent = !loaded ? "Cargando reportes…"
       : total ? `${total} ${total === 1 ? "punto espera" : "puntos esperan"} limpieza. Toca una zona para filtrar.`
       : "Todo el campus está limpio ahora mismo.";
@@ -319,7 +322,7 @@
 
   /* ---------- Feed ---------- */
   function sortedReports() {
-    const list = reports.filter(r =>
+    const list = reports.filter(r => isOpen(r) &&
       (filter.zone === "all" || zoneOf(r).id === filter.zone) &&
       (filter.status === "all" || r.status === filter.status));
     return list.sort((a, b) => b.createdAt - a.createdAt);
@@ -345,7 +348,6 @@
           <p class="post-meta">
             <time datetime="${new Date(r.createdAt).toISOString()}" data-ts="${r.createdAt}">${fmtTime(r.createdAt)} (${fmtAgo(r.createdAt)})</time>
             ${outside ? '<span class="outside">Fuera del perímetro ESPOCH</span>' : ""}
-            ${r.status === "limpio" && r.cleanedAt ? `<span>Limpiado ${fmtAgo(r.cleanedAt)}</span>` : ""}
             ${canDelete(r) ? `<button type="button" class="btn-delete" data-delete aria-label="Eliminar este reporte">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
               Eliminar</button>` : ""}
@@ -445,9 +447,9 @@
           </div>
           <p class="post-meta">
             <time datetime="${new Date(r.createdAt).toISOString()}" data-ts="${r.createdAt}">${fmtTime(r.createdAt)} (${fmtAgo(r.createdAt)})</time>
-            <button type="button" class="btn-delete" data-delete aria-label="Eliminar este reporte">
+            ${canDelete(r) ? `<button type="button" class="btn-delete" data-delete aria-label="Eliminar este reporte">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              Eliminar</button>
+              Eliminar</button>` : ""}
           </p>
         </div>
       </li>`;
