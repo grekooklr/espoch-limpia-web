@@ -161,7 +161,7 @@
   let loaded = false; // true tras la primera respuesta de Firebase
   let filter = { zone: "all", status: "all" };
   let mode = "foro";
-  try { if (localStorage.getItem(MODE_KEY) === "personal") mode = "personal"; } catch (_) { /* sin acceso */ }
+  try { const m = localStorage.getItem(MODE_KEY); if (m === "personal" || m === "mis") mode = m; } catch (_) { /* sin acceso */ }
   let lastRenderedIds = new Set();
 
   /* ---------- Autor local: ID del navegador y reportes creados desde este dispositivo ---------- */
@@ -189,6 +189,7 @@
   // Los reportes de ejemplo nunca muestran el botón de eliminar
   const canDelete = r => !String(r.id).startsWith("ejemplo-") &&
     (r.authorId === localUserId || myReports.includes(r.id));
+  const isMine = canDelete;
 
   /* ---------- Firebase (REST) ----------
      Sin cabecera Content-Type: el cuerpo va como texto plano y Firebase lo lee como JSON. */
@@ -234,6 +235,9 @@
       const data = JSON.parse(text);
       if (data === null) { await seedRemote(); return; }
       lastPayload = text;
+      // Olvida las claves propias que ya no existen en Firebase (eliminadas desde otro dispositivo)
+      const alive = new Set(Object.keys(data));
+      if (myReports.some(id => !alive.has(id))) setMine(myReports.filter(id => alive.has(id)));
       setReports(parseReports(data));
     } catch (_) {
       setOnline(false);
@@ -317,6 +321,7 @@
   /* ---------- Feed ---------- */
   function sortedReports() {
     const list = reports.filter(r =>
+      (mode !== "mis" || isMine(r)) &&
       (filter.zone === "all" || zoneOf(r).id === filter.zone) &&
       (filter.status === "all" || r.status === filter.status));
     if (mode === "personal") {
@@ -404,6 +409,9 @@
       li.style.order = idx;
     });
     $("#emptyState").hidden = !loaded || list.length > 0;
+    $("#emptyText").textContent = mode === "mis" && !reports.some(isMine)
+      ? "Aún no tienes reportes registrados desde este dispositivo."
+      : "No hay reportes con estos filtros.";
     lastRenderedIds = new Set(reports.map(r => r.id));
   }
 
@@ -453,10 +461,18 @@
     }
   }
 
+  function renderMine() {
+    const mine = reports.filter(isMine);
+    $("#minePending").textContent = mine.filter(r => r.status === "pendiente").length;
+    $("#mineGoing").textContent = mine.filter(r => r.status === "camino").length;
+    $("#mineDone").textContent = mine.filter(r => r.status === "limpio").length;
+  }
+
   function render() {
     renderMap();
     renderFeed();
     renderTally();
+    renderMine();
     $$(".status-filter button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.status === filter.status)));
   }
 
@@ -537,8 +553,9 @@
   function applyMode() {
     document.body.dataset.mode = mode;
     $(".staff-panel").hidden = mode !== "personal";
+    $(".mine-panel").hidden = mode !== "mis";
     $$(".mode-switch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.setMode === mode)));
-    $("#feed-title").textContent = mode === "personal" ? "Tachos por atender" : "Reportes del campus";
+    $("#feed-title").textContent = { personal: "Tachos por atender", mis: "Mis reportes publicados" }[mode] || "Reportes del campus";
     try { localStorage.setItem(MODE_KEY, mode); } catch (_) { /* sin acceso */ }
     render();
   }

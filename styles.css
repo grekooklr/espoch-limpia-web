@@ -80,6 +80,10 @@ h1, h2 {
 }
 .mode-switch button[aria-pressed="true"] { background: #fff; color: var(--basalto); }
 body[data-mode="personal"] .mode-switch button[aria-pressed="true"] { background: var(--ambar); }
+@media (max-width: 420px) {
+  .mode-switch { width: 100%; }
+  .mode-switch button { flex: 1; padding: .45rem .5rem; font-size: .78rem; white-space: normal; line-height: 1.15; }
+}
 
 /* ---------- Hero ---------- */
 main { max-width: var(--max); margin: 0 auto; padding: 0 var(--pad); }
@@ -177,8 +181,23 @@ body[data-mode="personal"] .fab { display: none; }
 .tally dd.bump { animation: bump .5s ease; }
 @keyframes bump { 40% { transform: scale(1.18); color: var(--ambar); } }
 
-body[data-mode="personal"] .hero { display: none; }
-body[data-mode="personal"] main { padding-top: 1.25rem; }
+body[data-mode="personal"] .hero, body[data-mode="mis"] .hero { display: none; }
+body[data-mode="personal"] main, body[data-mode="mis"] main { padding-top: 1.25rem; }
+
+/* ---------- Mis reportes ---------- */
+.mine-panel {
+  background: var(--papel); border: 1px solid var(--linea);
+  border-radius: var(--r-lg); padding: 1.25rem; margin-bottom: 1.5rem;
+}
+.mine-panel h2 { font-size: 2rem; }
+.mine-panel p { margin: .3rem 0 1rem; color: var(--gris); max-width: 52ch; }
+.mine-tally { margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.mine-tally div { background: #fff; border: 1px solid var(--linea); border-radius: var(--r-md); padding: .6rem .8rem; }
+.mine-tally dt { font-size: .82rem; color: var(--gris); }
+.mine-tally dd {
+  margin: 0; font-stretch: 62%; font-weight: 900; line-height: 1;
+  font-size: 2rem; font-variant-numeric: tabular-nums; color: var(--basalto);
+}
 
 /* ---------- Feed ---------- */
 .feed-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
