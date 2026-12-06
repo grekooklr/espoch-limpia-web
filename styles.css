@@ -367,7 +367,7 @@ legend, .field > span { font-weight: 700; font-size: .92rem; margin-bottom: .35r
 /* ---------- Larger screens ---------- */
 @media (min-width: 640px) {
   .filters { grid-template-columns: minmax(14rem, 20rem) 1fr; align-items: end; }
-  .type-options { grid-template-columns: repeat(3, 1fr); }
+  .type-options { grid-template-columns: repeat(2, 1fr); }
   .tally { grid-template-columns: 2fr 1fr 1fr; }
   .tally .tally-main { grid-column: auto; }
   dialog { margin: auto; max-width: 36rem; border-radius: var(--r-lg); }

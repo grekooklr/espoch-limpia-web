@@ -138,7 +138,6 @@
         </div>
         <div class="gps-actions">
           <button type="button" class="btn btn-ghost btn-sm" id="gpsRetry">Usar mi GPS</button>
-          <button type="button" class="btn btn-ghost btn-sm" id="gpsSimulate">Simular ubicación en la zona elegida</button>
         </div>
         <div class="form-map" id="formMap" hidden></div>
       </fieldset>
@@ -153,9 +152,9 @@
         <div class="type-options" id="typeOptions"></div>
       </fieldset>
 
-      <label class="field">
+      <label class="field" id="commentField" hidden>
         <span>Comentario</span>
-        <textarea id="comment" rows="3" maxlength="280" placeholder="Se encuentra sucio el basurero de aquí, por favor venir a limpiar." required></textarea>
+        <textarea id="comment" rows="3" maxlength="280" placeholder="Cuéntanos qué pasó."></textarea>
       </label>
 
       <p class="form-error" id="formError" role="alert"></p>

@@ -50,6 +50,7 @@
     { id: "lleno", name: "Basurero lleno", weight: 0 },
     { id: "suelo", name: "Basura tirada en el suelo", weight: 1 },
     { id: "reciclable", name: "Desperdicios reciclables", weight: 2 },
+    { id: "otros", name: "Otros", weight: 3 },
   ];
   const typeById = id => TYPES.find(t => t.id === id);
 
@@ -344,7 +345,7 @@
             <span class="status" data-s="${r.status}">${st.label}</span>
           </div>
           ${prio}
-          <p class="post-comment">${esc(r.comment)}</p>
+          ${r.comment ? `<p class="post-comment">${esc(r.comment)}</p>` : ""}
           ${mapHTML(r.lat, r.lng, z, r.simulated)}
           <p class="post-meta">
             <time datetime="${new Date(r.createdAt).toISOString()}" data-ts="${r.createdAt}">${fmtTime(r.createdAt)} (${fmtAgo(r.createdAt)})</time>
@@ -518,6 +519,12 @@
     $("#typeOptions").innerHTML = TYPES.map((t, i) => `
       <label class="type-opt"><input type="radio" name="type" value="${t.id}" ${i === 0 ? "checked" : ""}><span>${esc(t.name)}</span></label>`).join("");
   }
+  // El comentario solo se pide cuando el tipo es "Otros"
+  function syncCommentField() {
+    const isOtros = $("#reportForm").elements.type.value === "otros";
+    $("#commentField").hidden = !isOtros;
+    $("#comment").required = isOtros;
+  }
   $("#filterZone").addEventListener("change", e => { filter.zone = e.target.value; render(); });
   $(".status-filter").addEventListener("click", e => {
     const b = e.target.closest("button[data-status]");
@@ -559,6 +566,7 @@
     $("#formMap").hidden = true;
     $("#formMap").innerHTML = "";
     if (filter.zone !== "all") $("#zoneSelect").value = filter.zone;
+    syncCommentField();
     dialog.showModal();
     requestGPS();
   }
@@ -580,21 +588,29 @@
     $("#formMap").hidden = false;
   }
 
-  // simulated = true cuando las coordenadas son las de la facultad elegida (sin GPS real)
-  function applyLocation(lat, lng, simulated, accuracy) {
-    draft.lat = lat; draft.lng = lng; draft.simulated = simulated;
-    const coords = `${lat.toFixed(5)}, ${lng.toFixed(5)}${accuracy ? ` · precisión ±${Math.round(accuracy)} m` : ""}`;
-    if (simulated) {
-      setGPS("ok", `Ubicación exacta de ${zoneById($("#zoneSelect").value).short}, campus ESPOCH.`, coords);
-    } else if (inPerimeter(lat, lng)) {
-      const near = nearestZone(lat, lng);
-      if (!$("#zoneSelect").value) $("#zoneSelect").value = near.id;
-      setGPS("ok", `GPS real: estás dentro del campus ESPOCH, cerca de ${near.short}.`, coords);
-    } else {
-      const km = distanceKm(lat, lng, -1.655, -78.678);
-      setGPS("warn", `Tu ubicación está a ${km < 10 ? km.toFixed(1) : Math.round(km)} km del campus ESPOCH. Si estás probando desde una PC, elige la facultad o usa “Simular ubicación”.`, coords);
-    }
+  // La ubicación siempre viene del GPS real del dispositivo
+  function applyLocation(lat, lng, accuracy) {
+    draft.lat = lat; draft.lng = lng; draft.accuracy = accuracy; draft.simulated = false;
+    if (inPerimeter(lat, lng) && !$("#zoneSelect").value) $("#zoneSelect").value = nearestZone(lat, lng).id;
+    updateLocationText();
     showFormMap();
+  }
+
+  // Texto de ubicación: coordenadas GPS + facultad o sector elegido
+  function updateLocationText() {
+    const z = zoneById($("#zoneSelect").value);
+    if (draft.lat == null) {
+      if (z) setGPS("idle", `Facultad o sector: ${z.name}. Usa tu GPS para marcar la ubicación.`);
+      return;
+    }
+    const coords = `${draft.lat.toFixed(5)}, ${draft.lng.toFixed(5)}${draft.accuracy ? ` · precisión ±${Math.round(draft.accuracy)} m` : ""}`;
+    const place = z ? ` · ${z.short}` : "";
+    if (inPerimeter(draft.lat, draft.lng)) {
+      setGPS("ok", `GPS real: estás dentro del campus ESPOCH${place}.`, coords);
+    } else {
+      const km = distanceKm(draft.lat, draft.lng, -1.655, -78.678);
+      setGPS("warn", `GPS real: estás a ${km < 10 ? km.toFixed(1) : Math.round(km)} km del campus ESPOCH${place}.`, coords);
+    }
   }
 
   // Cada pedido de GPS lleva un número: si el usuario elige una facultad mientras
@@ -603,37 +619,29 @@
   function requestGPS() {
     const token = ++gpsToken;
     if (!("geolocation" in navigator)) {
-      setGPS("error", "Este navegador no permite leer el GPS. Elige la facultad o usa “Simular ubicación en la zona elegida”.");
+      setGPS("error", "Este navegador no permite leer el GPS.");
       return;
     }
     setGPS("idle", "Buscando tu ubicación…");
     navigator.geolocation.getCurrentPosition(
-      pos => { if (token === gpsToken) applyLocation(pos.coords.latitude, pos.coords.longitude, false, pos.coords.accuracy); },
+      pos => { if (token === gpsToken) applyLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy); },
       err => {
         if (token !== gpsToken) return;
         const msg = err.code === 1
-          ? "No diste permiso de ubicación. Actívalo en el navegador, elige la facultad o usa “Simular ubicación”."
-          : "No se pudo obtener el GPS. Sal a un lugar abierto, elige la facultad o usa “Simular ubicación”.";
+          ? "No diste permiso de ubicación. Actívalo en el navegador y pulsa “Usar mi GPS”."
+          : "No se pudo obtener el GPS. Sal a un lugar abierto y pulsa “Usar mi GPS”.";
         setGPS("error", msg);
       },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
     );
   }
-  function useZoneLocation() {
-    const z = zoneById($("#zoneSelect").value);
-    if (!z) return false;
-    gpsToken++;
-    applyLocation(z.lat, z.lng, true);
-    return true;
-  }
   $("#gpsRetry").addEventListener("click", requestGPS);
-  $("#gpsSimulate").addEventListener("click", () => {
-    if (useZoneLocation()) return;
-    setGPS("error", "Primero elige la facultad o sector para simular su ubicación exacta.");
-    $("#zoneSelect").focus();
+  // Elegir una facultad solo actualiza el texto y la etiqueta del mapa; las coordenadas siguen siendo las del GPS
+  $("#zoneSelect").addEventListener("change", () => {
+    updateLocationText();
+    if (draft.lat != null) showFormMap();
   });
-  // Elegir una facultad a mano mueve las coordenadas y el mapa a esa facultad
-  $("#zoneSelect").addEventListener("change", useZoneLocation);
+  $("#typeOptions").addEventListener("change", syncCommentField);
 
   function readPhoto(file) {
     if (!file) return;
@@ -667,11 +675,11 @@
     if (submitting) return;
     const zone = $("#zoneSelect").value;
     const type = form.elements.type.value;
-    const comment = $("#comment").value.trim();
+    const comment = type === "otros" ? $("#comment").value.trim() : "";
     const err = !draft.photo ? "Agrega una foto del basurero o la basura."
-      : draft.lat == null ? "Falta la ubicación. Usa tu GPS o simula una ubicación en la zona."
+      : draft.lat == null ? "Falta la ubicación. Pulsa “Usar mi GPS”."
       : !zone ? "Elige la facultad o sector."
-      : comment.length < 5 ? "Escribe un comentario corto sobre lo que encontraste."
+      : type === "otros" && comment.length < 5 ? "Escribe un comentario corto sobre lo que pasó."
       : "";
     if (err) { $("#formError").textContent = err; return; }
 
