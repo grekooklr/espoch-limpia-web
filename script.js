@@ -532,10 +532,11 @@
   function applyMode() {
     document.body.dataset.mode = mode;
     $(".mine-panel").hidden = mode !== "mis";
-    // En "Mis reportes" se ocultan la portada, el mapa, los filtros, el muro general y el botón flotante
-    $(".hero").hidden = mode === "mis";
-    $(".feed-wrap").hidden = mode === "mis";
-    $(".fab").hidden = mode === "mis";
+    $(".team-panel").hidden = mode !== "equipo";
+    // En "Mis reportes" y "Equipo" se ocultan la portada, el mapa, los filtros, el muro general y el botón flotante
+    $(".hero").hidden = mode !== "foro";
+    $(".feed-wrap").hidden = mode !== "foro";
+    $(".fab").hidden = mode !== "foro";
     $$(".mode-switch button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.setMode === mode)));
     try { localStorage.setItem(MODE_KEY, mode); } catch (_) { /* sin acceso */ }
     render();

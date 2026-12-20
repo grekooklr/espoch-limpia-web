@@ -161,6 +161,45 @@ body[data-mode="mis"] .hero { display: none; }
 /* "Mis reportes" es una vista aislada: sin portada, filtros ni muro general */
 body[data-mode="mis"] .feed-wrap { display: none; }
 body[data-mode="mis"] main { padding-top: 1.25rem; }
+/* "Equipo" también es una vista aislada */
+body[data-mode="equipo"] .fab,
+body[data-mode="equipo"] .hero,
+body[data-mode="equipo"] .feed-wrap { display: none; }
+body[data-mode="equipo"] main { padding-top: 1.25rem; }
+
+/* ---------- Equipo ---------- */
+.team-panel { margin-bottom: 1.5rem; }
+.team-panel h2 { font-size: clamp(1.7rem, 6vw, 2.4rem); margin-bottom: 1rem; }
+.team-list {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; gap: .75rem;
+}
+.member {
+  display: flex; align-items: center; gap: 1rem;
+  background: var(--papel);
+  border: 1px solid var(--linea);
+  border-radius: var(--r-lg);
+  padding: 1rem;
+}
+.member-photo {
+  width: 80px; height: 80px; flex: none;
+  border-radius: 50%;
+  object-fit: cover; object-position: top;
+  border: 3px solid var(--paramo-claro);
+  background: var(--nieve);
+}
+.member h3 { margin: 0 0 .35rem; font-size: 1.05rem; font-weight: 750; line-height: 1.2; color: var(--basalto); }
+.member-code {
+  display: inline-block; margin: 0;
+  font-size: .82rem; font-weight: 700; color: var(--paramo);
+  background: var(--paramo-claro);
+  padding: .15rem .6rem; border-radius: 999px;
+}
+@media (min-width: 720px) {
+  .team-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+  .member { flex-direction: column; text-align: center; padding: 1.5rem 1rem; }
+  .member-photo { width: 120px; height: 120px; }
+}
 
 /* ---------- Panel del personal de limpieza (limpieza.html) ---------- */
 .page-limpieza { padding-bottom: 2rem; }

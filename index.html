@@ -33,6 +33,7 @@
     <div class="mode-switch" role="group" aria-label="Cambiar vista">
       <button type="button" data-set-mode="foro" aria-pressed="true">Foro</button>
       <button type="button" data-set-mode="mis" aria-pressed="false">Mis reportes</button>
+      <button type="button" data-set-mode="equipo" aria-pressed="false">Equipo</button>
     </div>
   </header>
 
@@ -57,6 +58,34 @@
       <h2 id="mine-title">Mis reportes</h2>
       <ol class="feed mine-list" id="mineList"></ol>
       <p class="empty" id="mineEmpty" hidden>Aún no has enviado ningún reporte desde este dispositivo.</p>
+    </section>
+
+    <!-- PANEL EQUIPO: integrantes del proyecto -->
+    <section class="team-panel" aria-labelledby="team-title" hidden>
+      <h2 id="team-title">Equipo del proyecto</h2>
+      <ul class="team-list">
+        <li class="member">
+          <img class="member-photo" src="equipo/jessica.jpeg" alt="Foto de Jessica Thalia Guerrero Yari" width="96" height="96" loading="lazy">
+          <div>
+            <h3>Jessica Thalia Guerrero Yari</h3>
+            <p class="member-code">Código: 7661</p>
+          </div>
+        </li>
+        <li class="member">
+          <img class="member-photo" src="equipo/ximena.jpeg" alt="Foto de Ximena Elizabeth Orozco Sánchez" width="96" height="96" loading="lazy">
+          <div>
+            <h3>Ximena Elizabeth Orozco Sánchez</h3>
+            <p class="member-code">Código: 7670</p>
+          </div>
+        </li>
+        <li class="member">
+          <img class="member-photo" src="equipo/gregori.jpeg" alt="Foto de Gregori Lenin Hernández Guamán" width="96" height="96" loading="lazy">
+          <div>
+            <h3>Gregori Lenin Hernández Guamán</h3>
+            <p class="member-code">Código: 7663</p>
+          </div>
+        </li>
+      </ul>
     </section>
 
     <!-- FEED -->
