@@ -240,12 +240,15 @@ body[data-mode="equipo"] main { padding-top: 1.25rem; }
   padding: .15rem .6rem; border-radius: 999px;
 }
 @media (min-width: 720px) {
-  /* Flex centrado: con 5 tarjetas, la fila incompleta queda al centro */
-  .team-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.5rem; }
-  .member { flex: 0 1 calc((100% - 3rem) / 3); min-width: 0; }
-  .member { flex-direction: column; text-align: center; padding: 1.5rem 1rem; }
-  .member-photo { width: 120px; height: 120px; box-shadow: 0 0 0 6px var(--leaf-soft); }
+  /* Flex centrado: la fila incompleta queda al centro. 10 integrantes:
+     3-3-3-1 hasta 959px, 4-4-2 hasta 1099px y 2 filas de 5 desde 1100px */
+  .team-list { --team-cols: 3; --team-gap: 1.25rem; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--team-gap); }
+  .member { flex: 0 1 calc((100% - (var(--team-cols) - 1) * var(--team-gap)) / var(--team-cols)); min-width: 0; }
+  .member { flex-direction: column; text-align: center; padding: 1.4rem .8rem; }
+  .member-photo { width: 110px; height: 110px; box-shadow: 0 0 0 6px var(--leaf-soft); }
 }
+@media (min-width: 960px) { .team-list { --team-cols: 4; } }
+@media (min-width: 1100px) { .team-list { --team-cols: 5; } }
 
 /* ---------- Panel del personal de limpieza (limpieza.html) ---------- */
 .page-limpieza { padding-bottom: 2rem; }
