@@ -230,6 +230,8 @@ body[data-mode="equipo"] main { padding-top: 1.25rem; }
   box-shadow: 0 0 0 4px var(--leaf-soft);
   background: var(--cream-deep);
 }
+/* Fotos ya recortadas en cuadrado con la cara al centro */
+.member-photo--centro { object-position: center center; }
 .member h3 { margin: 0 0 .35rem; font-size: 1.05rem; font-weight: 750; line-height: 1.2; color: var(--bark); }
 .member-code {
   display: inline-block; margin: 0;
@@ -238,7 +240,9 @@ body[data-mode="equipo"] main { padding-top: 1.25rem; }
   padding: .15rem .6rem; border-radius: 999px;
 }
 @media (min-width: 720px) {
-  .team-list { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; }
+  /* Flex centrado: con 5 tarjetas, la fila incompleta queda al centro */
+  .team-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.5rem; }
+  .member { flex: 0 1 calc((100% - 3rem) / 3); min-width: 0; }
   .member { flex-direction: column; text-align: center; padding: 1.5rem 1rem; }
   .member-photo { width: 120px; height: 120px; box-shadow: 0 0 0 6px var(--leaf-soft); }
 }
